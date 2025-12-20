@@ -1,4 +1,4 @@
-\documentclass[%
+\documentclass[
 paper=A4,
 fontsize=12pt,
 DIV=calc,
@@ -8,6 +8,10 @@ draft=false]{scrreprt}
 
 \input{tex/personal_setting}
 \input{tex/setting}
+\usepackage{booktabs}
+
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
 
 \begin{document}
 \include{tex/class_setting/titlepage}
@@ -18,16 +22,20 @@ draft=false]{scrreprt}
 \tableofcontents
 \listoffigures
 \clearpage
-%\listoftables
+\listoftables
 
 \pagenumbering{arabic}
-\input{tex/chap1}
-\include{tex/chap2}
-\include{tex/chap3}
+\input{tex/introduction}
+\include{tex/materials_and_methods}
+\include{tex/resutls}
+\include{tex/discussion}
 \include{tex/conclusions}
 \include{tex/acknowledgements}
 
-\input{tex/references}
-\include{tex/publist}
+\bibliographystyle{ieeetr} 
+\bibliography{references} 
+
+\newpage
+\include{tex/appendix}
 
 \end{document}

@@ -1,25 +1,16 @@
 \newcommand{\edoctitle}{Doctoral Dissertation} % or Master's Thesis
 \newcommand{\degree}{Doctor} % or MASTER
 \newcommand{\major}{ENGINEERING} % or SCIENCE
-\newcommand{\etitle}{Theoretical Studies on Low-Speed Calculation Algorithms of $\pi$ \\
-Utilizing the Sun and the Moon}     % title of the dissertation
-\newcommand{\eauthor}{Sentarou Nara} % Author's name
+\newcommand{\etitle}{Social Comparison without Explicit Inference of Others' Reward Values: A Constructive Approach Using a Probabilistic Generative Model}     % title of the dissertation
+\newcommand{\eauthor}{Yosuke Taniuchi} % Author's name
 \newcommand{\edate}{\ifcase\month\or
     January\or February\or March\or April\or May\or June\or
     July\or August\or September\or October\or November\or December\fi
     \space\number\day,\space \number\year}
-\newcommand{\ekeywords}{$\pi$, astronomy, mathematics, computer, algorithm}
+\newcommand{\ekeywords}{social comparison, 
+macaque monkeys, computational modeling, reward valuation,  
+objective vs. subjective rewards}
 
 \newcommand{\eabstract}{ % abstract
- Lorem ipsum dolor sit amet, consectetur adipisicing elit,
- sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
- Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
- Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
- Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-
- Lorem ipsum dolor sit amet, consectetur adipisicing elit,
- sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
- Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
- Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
- Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+Social comparison---the process of evaluating one's rewards relative to others---plays a fundamental role in primate social cognition. However, it remains unknown from a computational perspective how information about others' rewards affects the evaluation of one's own reward. With a constructive approach, this study examines whether monkeys merely recognize objective reward differences or, instead, infer others' subjective reward valuations. We developed three computational models with varying degrees of social information processing: an Internal Prediction Model (IPM), which infers the partner's subjective values; a No Comparison Model (NCM), which disregards partner information; and an External Comparison Model (ECM), which directly incorporates the partner's objective rewards. To test model performance, we used a multi-layered, multimodal latent Dirichlet allocation. We trained the models on a dataset containing the behavior of a pair of monkeys, their rewards, and the conditioned stimuli. Then, we evaluated the models' ability to classify subjective values across pre-defined experimental conditions. The ECM achieved the highest classification score in the Rand Index (0.88 vs. 0.79 for the IPM) under our settings, suggesting that social comparison relies on objective reward differences rather than inferences about subjective states.
 }

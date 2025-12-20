@@ -1,0 +1,122 @@
+\chapter{Results}
+\section{Classification Performance of Self-Valuation Node}
+\subsection{Evaluation with Rand Index}
+%TC:ignore
+\begin{table*}[t] 
+    \centering
+    \caption{Classification Accuracy of Subjective-Value Nodes}
+    \begin{tabular}{lcccc}
+    \hline
+    \textbf{Metric} & \textbf{IPM} & \textbf{NCM} & \textbf{ECM} & \textbf{Chance Level} \\
+    \hline
+    Rand Index & 0.79 & 0.75 & 0.88 & 0.72 \\
+    \hline
+    \end{tabular}
+    \label{table:classification_accuracy}
+\end{table*}
+%TC:endignore
+The ECM demonstrated the highest classification accuracy for subjective-value categorization. We used the Rand index~\cite{Hubert1985-wh} as the performance metric, which measures the similarity between two clusterings by calculating the proportion of trial pairs that were either grouped or separated in both the model's clustering and the actual experimental conditions. Against the chance level of 0.72 (for how to gain the chance level, see Appendix \ref{app:chance_level}), the ECM achieved an accuracy of 0.88, significantly outperforming both the NCM (0.75) and IPM (0.79) (see Table \ref{table:classification_accuracy}).
+
+The superior performance of the ECM suggests that direct observation of objective reward differences is more suitable for categorizing subjective values than inferring the partner's subjective experience.
+
+\subsection{Clustering Analysis of Subjective Value Representation}
+To better understand the effectiveness of each model's architecture for representing subjective value, we conducted a detailed analysis of clustering patterns in the latent space of the self-subjective-value topic vectors.
+
+\begin{figure*}[t!]
+\centering
+\includegraphics[width=0.65\linewidth]{images/t-sne.jpg}
+%TC:ignore
+\caption[t-SNE Visualization of Subjective-Value Representations]{
+Two-dimensional t-SNE projection of probability vectors from the six-dimensional subjective-value topic distributions ($\theta$ in terms of MLDA. See Appendix \ref{app:mlda}). Left column: plots categorized with actual experimental conditions. Right column: plots categorized with model-predicted clusters. Since five out of six categories were used across all models, the legend for `Category 3' is omitted.
+A) IPM: displaying moderate clustering ability with notable confusion between Self-25\% and Partner-25\% conditions.
+B) NCM: showing poor differentiation, confusing the Partner-50\% and Partner-75\% conditions, among others.
+C) ECM: achieving the most refined separation of experimental conditions, with minimal overlap and only slight confusion between the Self-50\% and Self-75\% conditions.
+Note that the absolute values on the x- and y-axes in t-SNE are meaningless~\cite{JMLR:v9:vandermaaten08a}; 
+only the distances between pairs of nearby points are essential for knowing the similarity of data points.
+}
+%TC:endignore
+\label{fig:tsne_visualization}
+\end{figure*}
+
+To visually compare clustering patterns across models, test-trial representations were projected into a shared two-dimensional space using t-SNE~\cite{JMLR:v9:vandermaaten08a}(Figure~\ref{fig:tsne_visualization}). It revealed that the ECM showed a clear separation of conditions, utilizing five of the six latent topics, and even distinguished between similar Self-25\% and Partner-25\% conditions as distinct clusters. This model showed only minor confusion appeared between the Self-50\% and Self-75\% conditions, demonstrating the model's ability to represent social context as subjective value (Figure~\ref{fig:tsne_visualization}, bottom).
+The IPM displayed an intermediate clustering pattern, utilizing four of the six available topics. This model combined the Self-25\% and Partner-25\% conditions into a single mixed cluster.
+Additionally, it showed some confusion between the Self-50\% and Self-75\% conditions, although other high-contrast conditions remained reasonably well separated (Figure~\ref{fig:tsne_visualization} top).
+The NCM exhibited the weakest structure, employing only three of the six topics. The resulting clusters showed significant overlap, with multiple experimental conditions grouped. In particular, the model failed to differentiate between the Partner-50\% and Partner-75\% conditions, and also showed confusion in other condition pairs. This confirmed the model's limited ability to incorporate social comparison information into its subjective-value representations (Figure~\ref{fig:tsne_visualization}, middle).
+
+These qualitative patterns demonstrated that explicit access to partner-reward information (as in the ECM) produced the most refined representations of subjective value. In contrast, the IPM and NCM failed to distinguish between behaviorally relevant conditions for the monkeys. The effectiveness of topic utilization (ECM: 5/6 topics, IPM: 4/6 topics, NCM: 3/6 topics) directly correlated with each model's ability to discriminate between experimental conditions. 
+
+\section{Prediction of Licking Behavior}
+
+\subsection{Prediction from stimulus images}
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/image_prediction.jpg}
+    %TC:ignore
+    \caption[Predicted Licking Behavior Across Experimental Conditions]{
+        Comparison of predicted licking frequencies for the self monkey across the six experimental conditions. The x-axis: three reward probability conditions; three self-variable conditions (Self-25\%, Self-50\%, and Self-75\%) and partner-variable conditions (Partner-25\%, Partner-50\%, and Partner-75\%). The y-axis: normalized licking frequency. Results for three models: IPM (left), NCM (center), and ECM (right), with ECM best preserving the experimentally observed pattern(in Figure~\ref{fig:experimental_settings}C). Center and error bars indicate mean $\pm$ s.e.m.
+    }
+    %TC:endignore
+    \label{fig:image_prediction}
+\end{figure*}
+
+We evaluated the models' ability to predict self-licking frequency across the six experimental conditions from only the image input. 
+The ECM successfully captured the key behavioral patterns observed in the original experiment (Figure~\ref{fig:experimental_settings}C)~\cite{Noritake2018-hm}. In the self-variable blocks, the model accurately predicted an increase in licking frequency as the self-reward probability increased from 25\% to 75\%, reflecting the monkeys' natural anticipatory responses to more probable rewards. More critically, in the partner-variable blocks, the ECM accurately captured the decrease in licking frequency with increasing partner-reward probability, while the self monkey's reward probability remained constant at 20\%. This pattern was a defining characteristic of social comparison, showing that subjective-reward value diminishes when a partner receives greater rewards, with one's own reward remaining unchanged (Figure~\ref{fig:image_prediction} right).
+The IPM, despite incorporating information about the partner's subjective state, failed to accurately capture these behavioral patterns. Most notably, this model predicted nearly identical licking frequencies for the Self-25\% and Partner-25\% conditions, despite these representing fundamentally different social contexts (Figure~\ref{fig:image_prediction}, left).
+The NCM performed particularly poorly in partner-variable conditions, showing a reversed trend where licking frequency increased as partner-reward probability rose from Partner-50\% to Partner-75\%. This directly contradicted the observed behavioral pattern where monkeys displayed decreased anticipatory licking when the partner monkey received greater rewards, indicating the necessity of the partner-reward information in social comparison (Figure~\ref{fig:image_prediction}, center). 
+
+Based on our findings, we concluded that the ECM provided the most accurate representation of the behavioral and neural processes underlying social comparison. The direct incorporation of observed partner-reward information, without the added complexity of inferring subjective states, appeared optimal for predicting social-comparison behavior.
+
+\subsection{Prediction from unobserved reward distributions}
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/imaginary_reward_prediction.jpg}
+    %TC:ignore
+    \caption[Predicted Licking Behavior from Unobserved Reward Distributions]{
+    Predicted licking frequencies for reward distributions not present in training data. Yellow: the self-variable block (partner reward fixed at 20\%) with self-reward varying from 0--100\%. Purple: the partner-variable block (self-reward fixed at 20\%) with partner reward ranging from 0--100\%. Across the models (IPM, NCM, and ECM), ECM produced the most theoretically valid results. Center and error bars indicate mean $\pm$ s.e.m.
+    }
+    %TC:endignore
+    \label{fig:imaginary_reward_prediction}
+\end{figure*}
+
+This experiment examined how the three models predicted licking frequencies when presented with reward distributions not encountered during training, such as a self-reward probability of 35\%. Similar to the original experimental design~\cite{Noritake2018-hm}, the partner's reward probability in the self-variable block was fixed at 20\%, while the self-reward probability varied from 0\% to 100\% in 5\% increments. Conversely, the self-reward probability in the partner-variable block was fixed at 20\%, and the partner's reward probability varied from 0\% to 100\%. Each model predicted the self monkey's licking frequency after simulating 100 trials for each of the 40 conditions.
+Both the IPM and the ECM successfully reproduced the key behavioral trends: increased licking frequency with increasing self-reward probability and decreased licking frequency with increasing partner-reward probability. 
+However, the IPM's downward trend in the partner variable blocks leveled off above 50\%, while the ECM decreased licking frequency as the partner's probability of the reward increased. This demonstrates ECM's superiority, as the subjective value should diminish in proportion to the partner's reward probability increase.
+Additionally, as expected given its architecture, the NCM showed no sensitivity to changes in partner reward, maintaining a consistent licking frequency regardless of variations in partner reward. These findings further support the superiority of the ECM (Figure~\ref{fig:imaginary_reward_prediction}).
+
+These results indicate that the ECM not only fits the existing experimental data but also acquires robust internal representations capable of making theoretically consistent predictions for unobserved situations. Taken together, these findings suggest that direct comparisons of external rewards, rather than complex inferences about internal states, played an essential role in social comparison.
+
+
+\section{Inter-Node Dependency Analysis Using Normalized Mutual Information}
+\label{subsec:nmi}
+The consistent superiority of the ECM prompted a closer examination of how the self-subjective-value node contained the information from another node. While the superiority suggests that the decrease in parameter size led to the efficient processing of partner information, we do not have a way to reveal the causal effect of knocking out the partner inference node. However, we can still analyze how the lack of inference about partner information affected the subjective value of the self. 
+To address this point, we computed the normalized mutual information (NMI) between that node and every other latent or observation node. Because the NCM had no dedicated partner-reward node, the analysis compared only the IPM and ECM.
+Document-based NMI values from the two models formed paired samples, which we compared using a two-sided Wilcoxon signed-rank test for every node pair \((\ast,z^{Rs})\).  
+The median NMI, interquartile range (IQR), and corresponding \(Z\) and \(p\) values are reported in Table~\ref{tab:nmi_results}. Except for the pair \((w^{Rs},z^{Rs})\), NMI was significantly higher in the ECM for every node examined.  
+Granting the model direct access to partner-related variables, therefore, strengthened not only the information pathway from those variables to the self-valuation node but also dependencies involving other nodes, including the nodes for the self---monkey and the image stimuli---although the ECM has fewer free parameters.
+
+%TC:ignore
+\begin{table*}[t]
+    \centering
+    \caption{Normalized mutual information between each node and the self-subjective-value topic \(z^{Rs}\) across 59 test days.  
+     IQR follows medians in brackets.  
+     Asterisks denote significance level in a two-sided Wilcoxon signed-rank test: *$p < 0.05$, **$p < 0.01$, ***$p < 0.001$.}
+    \resizebox{\textwidth}{!}{
+        \begin{tabular}{lcccccc} 
+            \toprule 
+            Node & IPM Median & IPM IQR & ECM Median & ECM IQR & Z & p \\ 
+            \midrule 
+            $w^{Ap}$ & $6.06 \times 10^{-6}$ & $1.06 \times 10^{-5}$ & $1.40 \times 10^{-5}$ & $6.85 \times 10^{-5}$ & $-8.91$ & $5.33 \times 10^{-19***}$ \\ 
+            $w^{As}$ & $6.23 \times 10^{-4}$ & $4.40 \times 10^{-4}$ & $8.18 \times 10^{-4}$ & $4.78 \times 10^{-4}$ & $-8.80$ & $1.33 \times 10^{-18***}$ \\ 
+            $w^{Rp}$ & $3.66 \times 10^{-3}$ & $3.02 \times 10^{-3}$ & $7.28 \times 10^{-3}$ & $2.78 \times 10^{-2}$ & $-10.0$ & $1.04 \times 10^{-23***}$ \\ 
+            $w^{Rs}$ & $1.12 \times 10^{-2}$ & $3.81 \times 10^{-3}$ & $1.08 \times 10^{-2}$ & $6.32 \times 10^{-3}$ & $-1.18$ & $2.37 \times 10^{-1}$ \\ 
+            $w^{S}$ & $2.35 \times 10^{-2}$ & $1.23 \times 10^{-2}$ & $3.35 \times 10^{-2}$ & $1.51 \times 10^{-1}$ & $-7.70$ & $1.36 \times 10^{-14***}$ \\ 
+            $z^{Ap}$ & $2.85 \times 10^{-1}$ & $1.36 \times 10^{-1}$ & $3.91 \times 10^{-1}$ & $5.00 \times 10^{-1}$ & $-8.94$ & $4.06 \times 10^{-19***}$ \\ 
+            $z^{As}$ & $8.49 \times 10^{-1}$ & $3.10 \times 10^{-2}$ & $9.27 \times 10^{-1}$ & $6.20 \times 10^{-2}$ & $-15.2$ & $3.21 \times 10^{-52***}$ \\ 
+            $z^{S}$ & $3.09 \times 10^{-1}$ & $1.44 \times 10^{-1}$ & $6.98 \times 10^{-1}$ & $3.32 \times 10^{-1}$ & $-15.3$ & $1.26 \times 10^{-52***}$ \\ 
+            \bottomrule 
+        \end{tabular}
+    }
+    \label{tab:nmi_results}
+\end{table*}
+%TC:endignore
+

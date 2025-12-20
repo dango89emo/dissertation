@@ -1,0 +1,167 @@
+\appendix
+\addcontentsline{toc}{chapter}{Appendix}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{\Alph{section}}
+\chapter{Technical Details of MLDA and Implementation}
+\section{Multimodal Latent Dirichlet Allocation (MLDA)}
+\label{app:mlda}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.7\linewidth]{images/mlda.jpg}
+    \caption{Graphical model representation of a general MLDA with two modalities (e.g., reward and licking). Shaded nodes: observed variables. Unshaded nodes: latent variables and parameters.}
+    \label{fig:mlda}
+\end{figure}
+
+MLDA extends the original LDA to enable category formation across multiple information types (modalities), as described in Figure \ref{fig:mlda}. The variable $z$ denotes the common latent category derived from observed data $w^m \in \{w^1, w^2\}$, which are generated through multinomial distributions parameterized by $\theta$ and $\phi^m \in \{\phi^1, \phi^2\}$.
+
+The generative process is defined as:
+\begin{align}
+    z &\sim \text{Mult}(\theta), \label{eq:z_mult}\\
+    w^m &\sim \text{Mult}(\phi^m). \label{eq:w_mult}
+\end{align}
+
+The Dirichlet priors governing $\theta$ and $\phi^m$ are defined by hyperparameters $\alpha$ and $\beta^m \in \{\beta^1, \beta^2\}$:
+\begin{align}
+    \theta &\sim \text{Dir}(\alpha), \label{eq:theta_dir}\\
+    \phi^m &\sim \text{Dir}(\beta^m). \label{eq:phi_dir}
+\end{align}
+
+The learning process establishes categories by inferring $z$ from the observed data $w^m$ while optimizing parameters $\theta$ and $\phi^m$. We employed Gibbs sampling~\cite{Griffiths2004-vc} for $z$ estimation. This iterative approach updates parameters using:
+\begin{align}
+    &P(z_{mij} = k|\mathbf{W}, \mathbf{Z}^{\setminus mij}, \alpha, \beta^m) \nonumber \\
+    &\propto (n^{\setminus mij}_{k,j} + \alpha) \Bigg(\frac{n^{\setminus mij}_{m,w^m,k} + \beta^m}
+    {n^{\setminus mij}_{m,k} + W^m\beta^m} \Bigg). \label{eq:gibbs_sampling}
+\end{align}
+
+In this formulation, $\mathbf{W}$ encompasses all observations across modalities, with $J$ total observations yielding $J$ category assignments in $\mathbf{Z}$. The observations span $M$ modalities, with $W^m$ representing the vocabulary size (number of distinct features) in the $m$-th modality. The notation $\setminus$ indicates exclusion from a set, while $n_{\ast}$ denotes count statistics. Specifically, $n_{m,w^m,k,j}$ counts instances where category $k$ is assigned to observation $w^m$ in modality $m$ during the $j$-th trial. $\mathbf{Z}^{\setminus mij}$ contains all category assignments except $z_{mij}$, which corresponds to the $i$-th observation of modality $m$ in trial $j$. Without specifying $j$, the frequencies cover the entire dataset. The terms $n^{\setminus mij}_{k,j}$, $n^{\setminus mij}_{m,w^m,k}$, and $n^{\setminus mij}_{m,k}$ exclude the current observation under consideration. They represent, respectively: the frequency of category $k$ in trial $j$, the frequency of category $k$ for feature $w^m$ in modality $m$, and the total frequency of category $k$ in modality $m$. This sampling continues until $n_{\ast}$ converges, after which $\theta$ and $\phi^m$ were calculated as:
+\begin{align}
+    \theta_{kj} &= \frac{n_{k,j} + \alpha}{n_j + K\alpha}, \label{eq:theta} \\
+    \phi^m_{w^m,k} &= \frac{n_{m,w^m,k} + \beta^m}{n_{m,k} + W^m\beta^m}, \label{eq:phi}
+\end{align}
+Here, $K$ represents the total number of categories.
+
+Once trained, the model is able to categorize previously unseen data. Given observed information $\mathbf{w}_{obs}$ across modalities, the category $\hat{z}$ is estimated as:
+\begin{align}
+\hat{z} \sim P(z|\mathbf{w}_{obs}) = \int P(z|\theta)P(\theta|\mathbf{w}_{obs})d\theta. \label{eq:z_obs}
+\end{align}
+
+The optimal category assignment is obtained by maximizing this probability:
+\begin{align}
+k = \argmax_z P(z|\mathbf{w}_{obs}). \label{eq:k_obs}
+\end{align}
+The model is also able to predict unobserved modality information $w$:
+\begin{align}
+    P(w|\mathbf{w}_{obs}) &= \sum_z P(w|z)P(z|\mathbf{w}_{obs}) \nonumber \\
+    &= \int \sum_z P(w|z)P(z|\theta)P(\theta|\mathbf{w}_{obs})d\theta. \label{eq:w_obs}
+\end{align}
+The posterior $P(\theta|\mathbf{w}_{obs})$ in equations \eqref{eq:z_obs} and \eqref{eq:w_obs} is derived via the previously described Gibbs sampling procedure. Through this approach, MLDA generates categorical representations from multimodal data in an unsupervised manner.
+%TC:endignore
+
+\section{Binomial and Beta Distribution}
+\label{app:beta}
+Although it is terminologically accurate to describe the multinomial distribution as a binomial distribution and the Dirichlet distribution as a Beta distribution, since the licking and reward observations have two feature dimensions, we maintain the terminology of multinomial and Dirichlet distributions for consistency with the visual module and the previous literature. This is validated because when the category size of these distributions is limited
+to 2, they correspond to binomial and Beta distributions, respectively.
+
+\chapter{Feature Extraction from Multimodal Data}
+\label{app:feature}
+The raw multimodal dataset was processed into feature vectors suitable for our probabilistic generative models, which require discrete frequency vectors as input.
+\section{Experimental Conditions and Visual Stimuli}
+\label{app:stimuli}
+The six distinct visual stimuli associated with the experimental conditions were processed into frequency vectors using a vector-quantized variational autoencoder~\cite{van-den-Oord2017-bw}. The model was pre-trained on the CIFAR-10 dataset~\cite{cifar} to extract low-dimensional representations of the stimuli. Each image was compared with 512 codebook vectors, selecting the most similar one based on the minimum distance.
+The resulting feature representation for each image is a 512-dimensional frequency vector indicating the occurrence count of each selected codebook vector. This approach achieved an average mean squared error (MSE) of 0.0256, indicating a high-quality reconstruction of the original stimuli.
+
+\section{Reward Information Processing}
+\label{app:reward}
+For our computational modeling, reward information was encoded as the distribution of reward outcomes within each experimental block: feature vectors were defined as $w^{R} = \{n_{reward}, n_{no\_reward}\}$, representing the count of rewarded and unrewarded trials within each block. For example, in a self-variable block with the self's reward probability at 75\% (40 trials), the feature vector is $w^{R_S} = \{30, 10\}$ for the self, indicating 30 rewarded trials and 10 unrewarded trials. Simultaneously, the partner with a fixed 20\% reward probability is represented by $w^{R_P} = \{8, 32\}$. In a partner-variable block where the partner's reward probability is 25\% (40 trials), the encoding is $w^{R_P} = \{10, 30\}$ for the partner and $w^{R_S} = \{8, 32\}$ for the self, with a fixed 20\% probability.
+This representation preserved both the absolute frequency and relative proportion of rewards, allowing our models to capture these aspects of the reward distribution. Importantly, these reward distributions created social comparison scenarios in which one monkey systematically received more or fewer rewards than its partner, enabling us to examine how subjective reward valuation was influenced by social context.
+
+One drawback of this preprocessing of reward information should be noted: an aspect of the actual experimental setting in Noritake et al. \cite{Noritake2018-hm} was abstracted. In the experimental paradigm, each trial never provided the reward to both monkeys simultaneously.  In other words, there were only three cases: the self-monkey rewarded, the partner monkey rewarded, and neither of them rewarded. This design is intended to reflect the resource limitations in the natural environment: the other reward means that you will not receive any reward. However, since our dataset transformed trials into the variable-block-based reward frequency, it ignores the trial-based pairwise correspondence between the self and partner monkey's rewards. Therefore, we cannot determine from the reward vectors whether the original experiment involved both cases being rewarded. Still, the resulting vectors held the information of reward imbalance, enabling our successful analysis in the subsequent sections.
+
+\section{Licking Behavior Processing}
+\label{app:licking}
+The original licking data consisted of binary time 
+series (0 or 1). The high-dimensional temporal licking data were processed as follows: the average licking frequency was calculated across all trials in the block within each selected time window (401--800 ms after stimulus onset for self in the self-variable blocks, 401--700 ms after stimulus onset for partner in the self-variable blocks, and 701--1,000 ms after stimulus onset for both monkeys in the partner-variable blocks). Data normalization was performed per day using z-score standardization across the six experimental blocks to account for day-to-day variability in baseline licking behavior. Outlier removal was not performed to preserve the data's natural variability. The normalized values were then scaled by a constant factor of 1,000, rounded to integers, and offset to ensure non-negativity, for compatibility with mMLDA, which takes discrete frequency data. The final feature vector for licking behavior was defined as $w^{A} = \{f_{licking}, f_{no\_licking}\}$, representing the frequency of licking and non-licking behaviors within each block.
+
+This approach balanced dimensionality reduction with the preservation of key temporal dynamics related to anticipatory licking, which was identified as a crucial behavioral indicator of subjective reward valuation. The processed licking data captured the essential aspects of how social comparison affects reward expectation behavior, allowing our models to investigate whether monkeys infer their partner's subjective reward valuations during social comparison.
+
+\chapter{Hyperparameter Determination}
+\label{app:hyper}
+Given that the experimental design featured six distinct reward conditions, the number of categories in each latent node was set to $K^{A_S} = K^{A_P} = K^{R_S} = K^{R_P} = K^S = 6$, corresponding to the six distinct experimental conditions. This configuration allowed our models to capture the full range of experimental situations. For the Dirichlet priors, uniform values were assigned across all latent variables:
+\begin{align}
+\alpha^{A_S} = \alpha^{A_P} = \alpha^{R_S} = \alpha^{R_P} = \alpha^S = 1.0
+\end{align}
+\begin{align}
+\beta^{A_S} = \beta^{A_P} = \beta^{R_S} = \beta^{R_P} = \beta^S = 1.0
+\end{align}
+
+For the remaining parameters (`weights'), Bayesian optimization was used to tune the modality-specific weights. This approach systematically searched the hyperparameter space to minimize the Kullback-Leibler (KL) divergence between predicted and actual self-licking behavior frequencies on held-out test data. Likelihood-based metrics were not used because adjusting weights in MLDA alters the sample sizes in multinomial distributions in the SERKET framework~\cite{Nakamura2018-rg} as `weights' scale feature vectors. This modification of sample sizes changes the likelihood, preventing MLDA models from being compared across different weights. KL divergence was adopted because it ignores sample sizes and enables identification of the model whose predictions most closely match the actual monkey behaviors. The objective function minimized was:
+\begin{align}
+D_{KL}(P_{true}||P_{pred}) = \sum_{i} P_{true}(w^{A_S}_i) \log \frac{P_{true}(w^{A_S}_i)}{P_{pred}(w^{A_S}_i|\mathbf{w}_{obs})}
+\end{align}
+where $P_{true}(w^{A_S}_i)$ represents the true probability distribution of the self monkey's licking behavior in test data, and $P_{pred}(w^{A_S}_i|\mathbf{w}_{obs})$ represents the predicted probability distribution of the self monkey's licking behavior, given observed information from all other modalities:
+\begin{align}
+\mathbf{w}_{obs} = \{w^{R_S}, w^{A_P}, w^{R_P}, w^S\}
+\end{align}
+Weights for the observed data were set to baseline values. These baseline values were selected based on SERKET's implementation characteristics. Small values for weights (approximately equivalent to sample sizes) led to learning failures because observation vectors were truncated to integer values, necessitating sufficiently large baseline sample sizes. Conversely, large values were unsuitable due to the computational cost of Gibbs sampling. Consequently, these specific values were chosen to achieve an appropriate balance. Concretely, licking and reward frequencies were fixed at 200, and the weight for the visual stimuli was set to 300. The larger weight of visual stimuli was due to their larger dimensions.
+
+In the learning process, the number of iterations was fixed at 100 for each LDA or MLDA module. However, in SERKET, an mMLDA model must be updated several times to ensure correct message passing between connected modules. This process required multiple iterations, and the number of iterations was set to 3, as empirical testing confirmed that this was sufficient for the model to converge. Therefore, each module was updated 300 times, with messages from lower latent nodes changing after every 100 updates.
+
+
+\chapter{Normalized Mutual Information}
+\label{app:nmi}
+For two discrete random variables \(A\) and \(B\), mutual information is defined as
+\[
+I(A;B)=H(A)+H(B)-H(A,B)=H(A)-H(A\!\mid\!B),
+\]
+where \(H(\cdot)\) denotes Shannon entropy.  
+Directly comparing raw \(I(A; B)\) across models is inappropriate because the marginal entropies \(H(A)\) and \(H(B)\) differ by design.  
+We therefore adopted the symmetric, scale-free normalization.
+\[
+\mathrm{NMI}(A,B)=\frac{2\,I(A;B)}{H(A)+H(B)},
+\]
+which ranges from \(0\) (independence) to \(1\) (perfect dependence) and equals the harmonic mean of the two one-sided ratios \(I/H\)~\cite{Kvalseth1987-js}.
+
+Each model produces a full joint distribution over its nodes.  
+For the IPM, the joint for one day's test data factorizes as
+\begin{align*}
+p_d(&w^{As},w^{Ap},w^{Rs},w^{Rp},w^{S},
+      z^{As},z^{Ap},z^{Rs},z^{Rp},z^{S}) \\
+  ={}& p(w^{As}\!\mid\! z^{As})\,p(z^{As}\!\mid\! z^{Rs})
+       p(w^{Rs}\!\mid\! z^{Rs})\,p(z^{Rs}\!\mid\! z^{S}) \\
+  &\times p(w^{Ap}\!\mid\! z^{Ap})\,p(z^{Ap}\!\mid\! z^{Rs})
+         p(w^{Rp}\!\mid\! z^{Rp})\,p(z^{Rp}\!\mid\! z^{S}) \\
+  &\times p(w^{S}\!\mid\! z^{S})\,p_d(z^{S}),
+\end{align*}
+where each conditional \(p(\cdot\!\mid\!\cdot)\) corresponds to a learned topic-word distribution \(\phi\) (or modality-specific \(\phi^m\)), and \(p_d(z^{S})\) is the document-specific topic proportion \(\theta_d\).  
+The ECM factorizes analogously but with a simpler structure:
+\begin{align*}
+p_d(&w^{As},w^{Ap},w^{Rs},w^{Rp},w^{S},
+      z^{As},z^{Ap},z^{Rs},z^{S}) \\
+  ={}& p(w^{As}\!\mid\! z^{As})\,p(z^{As}\!\mid\! z^{Rs})
+       p(w^{Rs}\!\mid\! z^{Rs})\,p(z^{Rs}\!\mid\! z^{S}) \\
+  &\times p(w^{Ap}\!\mid\! z^{Ap})\,p(z^{Ap}\!\mid\! z^{S})
+         p(w^{Rp}\!\mid\! z^{S}) \\
+  &\times p(w^{S}\!\mid\! z^{S})\,p_d(z^{S}).
+\end{align*}
+Because the NCM has no dedicated partner-reward node, the analysis compared only the IPM and ECM.
+For each of the 59 test days (composed of 6 probability blocks), we analytically marginalized these joint tables to obtain the bivariate distributions required for \(I(A; B)\) and hence NMI.
+
+\chapter{Chance Level of Rand Index}
+\label{app:chance_level}
+The chance level of the Rand index for our task can be calculated in closed form. Because the six experimental conditions were distributed equally (1/6) in the original experiment~\cite{Noritake2018-hm}, both clusterings (Ground Truth and predictions) can be seen to arise from uniform distributions over the six discrete variables (equal to dice) during the calculation of the chance level. Thus, given the definition of Rand index \cite{Hubert1985-wh}, the chance level is the same as the probability of the following two cases after two ideal dice are rolled twice: 1) in both trials, the numbers that the two dice have are the same ($1/6$), and 2) in both trials, the two dice have different numbers ($5/6$). Cases where the numbers of the two dice are the same at one time, but different at the other time, are excluded.
+
+The probability of the first case is: 
+\begin{align*}
+1/36 = 1/6 * 1/6
+\end{align*}
+
+And that of the second case is:
+\begin{align*}
+25/36 = 5/6 * 5/6
+\end{align*}
+
+So, the chance level is:
+\begin{align*}
+(1 + 25) /36 \simeq 0.72
+\end{align*}

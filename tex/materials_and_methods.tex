@@ -1,0 +1,195 @@
+\chapter{Materials and Methods}
+We aimed to determine whether monkeys infer their partner's subjective reward values or respond solely to objective rewards.
+To investigate this, we developed and compared three probabilistic generative models with varying capacities for processing social information:
+I) Internal Prediction Model (IPM), which attempts to infer the partner's subjective valuations;
+II) No Comparison Model (NCM), which processes only self-information; and 
+III) External Comparison Model (ECM), which directly incorporates observed rewards received by the partner.
+We evaluated the extent to which each model captured subjective-value representations across the six experimental conditions.
+
+To implement these models, we utilized mMLDA~\cite{Attamimi2014-yw}, which enabled the modeling of subjective reward values as latent variables while simultaneously processing multimodal inputs, including behavioral and reward data from both the self monkey and the partner monkey, as well as stimulus images. The mMLDA is a hierarchical composition of MLDA~\cite{Nakamura2009-dv}, whose technical details are provided in Appendix \ref{app:mlda}. All models were implemented using the SERKET framework~\cite{Nakamura2018-rg}. The SERKET framework connects programmatically independent modules to construct cognitive models. By employing a message passing approach, SERKET integrates multiple LDA and MLDA inferences to achieve mMLDA-based inference. 
+
+\section{Behavioral Tasks and Dataset}
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.6\textwidth]{images/experimental_settings.jpg}
+    %TC:ignore
+    \caption{
+        \textbf{A)} Experimental setup: two face-to-face monkeys separated by a horizontally placed LCD monitor, which showed one of the six stimulus images; 
+        the water nozzles, equipped with sensors to measure anticipatory licking, were placed beside the monkeys.
+        \textbf{B)} Experimental conditions: The self-variable blocks (left) with variable reward probabilities (25\%, 50\%, or 75\%) for the self monkey and fixed 20\% for the partner; the partner-variable blocks (right) with variable probabilities for the partner and fixed 20\% for the self monkey.
+        \textbf{C)} Results showing decreased licking when the partner received higher rewards (purple), despite the self monkey's fixed 20\% reward probability, and increased licking as the self monkey's own reward probability increased (yellow). Center and error bars indicate mean $\pm$ s.e.m.
+    }
+    %TC:endignore
+    \label{fig:experimental_settings}
+\end{figure*}
+We used the dataset collected in the experiment by Noritake et al.~\cite{Noritake2018-hm}, which involved two monkeys in a social Pavlovian conditioning setup over 292 days, during which partner-licking data and self-licking data were recorded.
+One monkey was designated the `self' and the other, the `partner'.
+During each trial, the monkeys faced each other across a horizontally placed LCD monitor between them, which displayed a stimulus image, and each monkey's anticipatory licking behavior was recorded as a measure of reward expectation (Figure~\ref{fig:experimental_settings}A).
+The experiment featured two types of blocks, each with three levels of reward probability, yielding six distinct experimental conditions.
+In each condition, a unique visual stimulus was displayed on the monitor. In the self-variable blocks, the self monkey received rewards with variable probabilities (25\%, 50\%, or 75\%), while the partner received rewards with a fixed 20\% probability. In the partner-variable blocks, the partner received rewards with variable probabilities (25\%, 50\%, or 75\%), while the self monkey received rewards with a fixed 20\% probability (Figure~\ref{fig:experimental_settings}B).
+In the experiments, monkeys showed anticipatory licking responses that predicted upcoming rewards, with the frequency of these responses correlating with the activity of dopaminergic neurons. Therefore, we can reasonably interpret different licking frequency patterns as indicating various levels of subjective reward value~\cite{Noritake2018-hm}.
+Anticipatory licking behavior was analyzed using the same time windows as found in the study by Noritake et al.~\cite{Noritake2018-hm} (see Appendix~\ref{app:licking}).
+For training our computational models, a random 80--20 split of the 292-day dataset was used, with 233 days for training and 59 days for testing, ensuring generalization and validation on data not included in the training phase. Each day's data was divided into six experimental blocks, each treated as a single `document' in terms of the LDA. Details of feature vector extraction from these multimodal data and the composition of the documents are provided in Appendix~\ref{app:feature}.
+
+
+\section{Model Architecture}
+The details of our mMLDA-based models are as follows:
+
+\begin{enumerate}
+    \item[I)] \textbf{Internal Prediction Model (IPM)}: assumes that monkeys infer their partner's subjective reward valuations.
+    \item[II)] \textbf{No Comparison Model (NCM)}: assumes monkeys process only their own rewards without incorporating social information.
+    \item[III)] \textbf{External Comparison Model (ECM)}: assumes monkeys recognize their partner's rewards but without inferring subjective valuations.
+\end{enumerate}
+
+
+\subsection{Subjective Value Model as the Fundamental Unit}
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.4\textwidth]{images/subjective_value_model.jpg}
+    %TC:ignore
+    \caption{Subjective Value Model: a building block for our more complex architectures. For simplicity, this figure shows only the observation and latent variables.}
+    %TC:endignore
+    \label{fig:subjective_value_model}
+\end{figure}
+
+To provide a conceptual foundation for understanding more complex social comparison models, we begin by describing a basic two-layer structure that captures the relationship between anticipatory licking behavior and the probability distribution of rewards. This basic model, which we refer to as the Subjective Value Model, serves as the theoretical building block for all model variants presented in this work. While this model itself was not independently trained or tested, it illustrates the core mechanisms shared across all models. 
+
+The Subjective Value Model consists of two layers:
+
+\begin{itemize}
+\item \textbf{Bottom Layer}: an LDA module that represents action intention through licking behavior
+\item \textbf{Upper Layer}: an MLDA module that models the subjective value of expected rewards
+\end{itemize}
+The licking LDA module at the bottom reduces noise inherent in the biological licking data. In this model, $z^A$ represents action-intention categories, which are generated from observed licking behavior $w^A$. These categories are generated from multinomial distributions with parameters $\theta^A$, which in turn are generated from Dirichlet distributions with hyperparameter $\alpha^A$. We describe all distributions in this model as either multinomial or Dirichlet distributions, even when their dimensions are 2 (see Appendix \ref{app:beta}).
+At the upper layer, the latent variable $z^R$ represents categories of subjective reward value, integrating information from both the action-intention categories $z^A$ and the observed reward probability distributions $w^R$. The subjective-value node in this layer learns the probabilistic co-occurrence patterns between reward frequencies and licking frequencies (Figure~\ref{fig:subjective_value_model}). Since dopaminergic neuron activity correlated with these licking behaviors and encodes reward valuation~\cite{Noritake2018-hm}, the categories formed in $z^R$ can reasonably be interpreted as representing different levels of subjective value.
+
+The inference process first calculates the probability distribution of action intention categories:
+\begin{align}
+    \hat{z}^{A}_j \sim P(z^{A}_j|w^A_j) \label{eq:act_first}
+\end{align}
+The following notations for this model are common to all other models. $w^{\ast}_j$ is the observed information of the $j$th data and $z^{\ast}_j$ is the latent variables of the $j$th data.  
+These action categories serve as observational data for the upper layer's subjective-value categories, and the action-intention categories are updated stochastically based on the subjective value model:
+\begin{align}
+    P(z^A|w^{R}_j,\hat{z}^A_j) = \sum_{z^R} P(z^{A}|z^R)P(z^R|w^R_j, \hat{z}^A_j) \label{eq:act_second}
+\end{align}
+This probability is represented by discrete and finite parameters, which can be sent back to the bottom layer's action-intention node via message passing. 
+The latent variables associated with the concept's modality information are estimated using Gibbs sampling.
+
+\begin{align}
+    z^A_{mij}\sim P(z^A|W, Z^{\backslash mij}, \alpha, \beta^m)P(z^A|w^R_j, \hat{z}^A_j) \label{eq:act_third}
+\end{align}
+where $W$ represents all the information, and $Z^{\backslash mij}$ represents a set of latent variables, except for the latent variable assigned to the modality $m$'s $i$th information of the $j$th observation. All the latent variables were learned in a complementary manner.
+
+\subsection{Internal Prediction Model}
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/model_architectures3.jpg}
+    %TC:ignore
+    \caption{
+        Comparison of model architectures:
+        A) IPM: incorporating inference of the partner's subjective values. 
+        B) NCM: processing only self-related information.
+        C) ECM: including the partner's observed rewards but not their subjective valuation.
+        For simplicity, the generative parameters $\theta^*$ and $\phi^*$ and hyperparameters $\alpha^*$ and $\beta^*$ are omitted, showing only the relationships between observed variables $w^*$ and latent variables $z^*$.
+        }
+    %TC:endignore
+    \label{fig:model_architectures}
+\end{figure*}
+
+Our IPM employs a three-layer architecture that combines two Subjective Value Models with an additional top layer connecting them, capturing the social comparison processes between the self monkey and the partner monkey:
+
+\begin{itemize}
+    \item \textbf{Bottom Layer}: two parallel LDA modules representing both monkeys' action intentions (licking behavior)
+    \item \textbf{Middle Layer}: two parallel MLDA modules representing the subjective reward values of both monkeys
+    \item \textbf{Upper Layer}: an integrative MLDA module representing the self monkey's situation awareness
+\end{itemize}
+This architecture enables the self monkey to process not only its own reward values but also to infer and incorporate the partner's subjective reward valuations. The key feature distinguishing this model is the inclusion of the partner's subjective-value node ($z^{R_P}$), which allows the self monkey to model its partner's internal reward valuation process. Information flows bidirectionally within this model. The bottom-up pathway allows observed behaviors and rewards to inform higher-level representations. The top-down influences from the situation awareness node modulate the categorization of subjective values. This bidirectional flow enables the self monkey to adjust its subjective value based on its understanding of the partner's reward valuation (Figure~\ref{fig:model_architectures}A).
+
+The inference process follows the mMLDA framework, in which the estimated latent variables from lower layers serve as observational data for higher layers. First, the latent variable in the bottom layer is calculated using the same equations as \eqref{eq:act_first},\eqref{eq:act_second} and \eqref{eq:act_third} except that the notation for each latent or observational variable is replaced with the self monkey's or the partner monkey's variables from  $(A, R) \in \{(As, Rs),(Ap, Rp)\} $. When the middle layer is updated, the following equations are used. Initially, subjective reward value nodes are sampled, given the inference of the bottom layer:
+
+\begin{align}
+    \hat{z}^{Rs}_j \sim P(z^{Rs}_j|w^{Rs}_j,z^{As}_j)\\
+    \hat{z}^{Rp}_j \sim P(z^{Rp}_j|w^{Rp}_j,z^{Ap}_j)
+\end{align}
+
+Next, inference of $z^{R*}$ in the top layer is passed downward to estimate the stochastic bias of the subjective-value latent nodes.  
+
+\begin{align}
+    P(z^{Rs}|w^S_j, \hat{z}^{Rs}_j, \hat{z}^{Rp}_j) = \sum_{z^S} P(z^{Rs}|z^S)P(z^S|w^S_j, \hat{z}^{Rs}_j, \hat{z}^{Rp}_j)\\
+    P(z^{Rp}|w^S_j, \hat{z}^{Rs}_j, \hat{z}^{Rp}_j) = \sum_{z^S} P(z^{Rp}|z^S)P(z^S|w^S_j, \hat{z}^{Rs}_j, \hat{z}^{Rp}_j)
+\end{align}
+
+Gibbs sampling then updates the subjective-value node under the influence of the upper layer as follows:
+
+\begin{align}
+    z^{Rs}_{mij}\sim P(z^{Rs}|W, Z^{\backslash mij}, \alpha, \beta^m)P(z^{Rs}|w^S_j, \hat{z}^{Rs}_j, \hat{z}^{R_p}_j)\\
+    z^{Rp}_{mij}\sim P(z^{Rp}|W, Z^{\backslash mij}, \alpha, \beta^m)P(z^{Rp}|w^S_j, \hat{z}^{Rs}_j, \hat{z}^{R_p}_j)
+\end{align}
+
+
+\subsection{No Comparison Model}
+
+The NCM hypothesizes that monkeys process only their own rewards without considering social or partner-related information. This model retains only the self-related components of the IPM, omitting all partner-related nodes and connections, and thus serves as a control model. The architecture includes:
+
+\begin{itemize}
+    \item \textbf{Bottom Layer}: a single LDA module for the self monkey's action intentions
+    \item \textbf{Middle Layer}: a single MLDA module for the self monkey's subjective reward values
+    \item \textbf{Upper Layer}: an MLDA module for situation awareness, connected only to self-related information
+\end{itemize}
+This architecture is shown in Figure~\ref{fig:model_architectures}B.
+
+The inference process follows the same hierarchical pattern with reduced components, ignoring all nodes of the partner to the information. The bottom layer is updated in the same way as the Subjective Value Model, and the middle layer is updated with the following equations:
+\begin{align}
+    \hat{z}^{Rs}_j \sim P(z^{Rs}_j|w^{Rs}_j, z^{As}_j)
+\end{align}
+\begin{align}
+    P(z^{Rs}|w^S_j, \hat{z}^{Rs}_j) = \sum_{z^S} P(z^{Rs}|z^S)P(z^S|w^S_j, \hat{z}^{Rs}_j)
+\end{align}
+\begin{align}
+    z^{Rs}_{mij}\sim P(z^{Rs}|W, Z^{\backslash mij}, \alpha, \beta^m)P(z^{Rs}|w^S_j, \hat{z}^{Rs}_j)
+\end{align}
+The notation and equations are the same as in the IPM, with terms restricted to self-related variables. 
+
+\subsection{External Comparison Model}
+
+The ECM represents an intermediate hypothesis between the other two models. It assumes that monkeys recognize their partner's rewards but do not infer subjective valuations. The architecture includes:
+
+\begin{itemize}
+    \item \textbf{Bottom Layer}: two LDA modules (one for each monkey's action intentions)
+    \item \textbf{Middle Layer}: a single MLDA module (only for the self monkey's subjective reward values)
+    \item \textbf{Upper Layer}: an MLDA module for situation awareness that directly incorporates the partner monkey's observed rewards and action intentions
+\end{itemize}
+
+The critical distinction is that this model includes the partner's observed behavior ($w^{A_P}$) and reward information ($w^{R_P}$), but lacks the partner's subjective-value node ($z^{R_P}$). Instead, the partner's observable information directly connects to the situation awareness node (Figure~\ref{fig:model_architectures}C). This model enabled us to test whether objective recognition of the partner's rewards is sufficient to explain the observed behavior, or if subjective-value inference is necessary.
+
+The bottom layer is updated in the same way as in the other models for the self monkey, but differently for the partner monkey because the subjective valuation node for partner reward is absent. In the ECM, the inference process in the middle layer and the partner's action intention are computed using the following equations. First, samples are drawn for each latent node connected to $z^{S}$:
+\begin{align}
+    \hat{z}^{Rs}_j \sim P(z^{Rs}_j|w^{Rs}_j, z^{As}_j)\\
+    \hat{z}^{Ap}_j \sim P(z^{Ap}_j|w^{Ap}_j)
+\end{align}
+
+Probability distributions of $z^{Rs}$ and $z^{Ap}$ are calculated using backward messages from the top layer:  
+\begin{align}
+    P(z^{Rs}|w^{Rp}_j, w^S_j, \hat{z}^{Rs}_j,\hat{z}^{Ap}_j) = \sum_{z^S} P(z^{Rs}|z^S)P(z^S|w^{Rp}_j, w^S_j, \hat{z}^{Rs}_j,\hat{z}^{Ap}_j)\\
+    P(z^{Ap}|w^{Rp}_j, w^S_j, \hat{z}^{Rs}_j,\hat{z}^{Ap}_j) = \sum_{z^S}P(z^{Ap}|z^S)P(z^S|w^{Rp}_j, w^S_j, \hat{z}^{Rs}_j,\hat{z}^{Ap}_j)
+\end{align}
+
+Finally, the parameters of the subjective valuation node of the self monkey and the action-intention node of the partner monkey are updated in Gibbs sampling using the following two equations:
+\begin{align}
+    z^{Rs}_{mij}\sim P(z^{Rs}|W, Z^{\backslash mij}, \alpha, \beta^m)P(z^{Rs}|w^{Rp}_j,w^S_j, \hat{z}^{Rs}_j,\hat{z}^{Ap}_j)\\
+    z^{Ap}_{mij}\sim P(z^{Ap}|W, Z^{\backslash mij}, \alpha, \beta^m)P(z^{Ap}|w^{Rp}_j,w^S_j, \hat{z}^{Rs}_j,\hat{z}^{Ap}_j)
+\end{align}
+
+Details of the model hyperparameters are provided in Appendix \ref{app:hyper}. 
+
+
+\section{Model Validation}
+
+Model performance was evaluated primarily through the classification accuracy of the self monkey \emph{subjective-value} node, allowing us to test whether the IPM discriminated subjective values more precisely than simpler baselines.
+
+Three complementary analyses were performed on the held-out test data. 
+\begin{enumerate}
+    \item[I)] We assessed how accurately each model categorized the self monkey's subjective-value node. The six experimental conditions were treated as six levels of subjective value---an assumption supported by condition-specific correlations between dopaminergic activity and anticipatory licking~\cite{Noritake2018-hm}. A model that assigns trials to the correct condition with higher accuracy was therefore considered a better description of the monkeys' valuation process.
+    \item[II)] We tested whether each model reproduced the self monkey's anticipatory licking behavior. We evaluated \emph{interpolation} and \emph{extrapolation} in this regard. For interpolation, the models were given only the visual cues and predicted licking. Each model was expected to generate the same trends as found in Figure~\ref{fig:experimental_settings}C. For extrapolation, reward distributions missing in the training set---such as a \(65\,\%\) self-reward versus \(20\,\%\) partner-reward configuration (see Figure~\ref{fig:experimental_settings}B)---were supplied, and the predicted licking was evaluated against empirical data.
+    \item[III)] We quantified the influence of every node on the self-subjective-value node by computing the \emph{normalized mutual information} between them. This analysis revealed how the flow of information into the self-valuation node varied across model architectures. This index is widely used, for example, in community detection~\cite{Girvan2002-dp}, feature selection~\cite{Estevez2009-lr}, and as a regularizer in variational auto-encoders~\cite{Zhao2017-hr}. Here, it provides a principled, scale-free metric for highlighting which pathways in the multimodal generative models carried the greatest share of task-relevant information. The details of the computation of normalized mutual information are provided in Appendix \ref{app:nmi}.
+\end{enumerate}

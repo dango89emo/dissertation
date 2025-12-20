@@ -4,6 +4,7 @@
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{cite}
+\usepackage{url}
 \RequirePackage[l2tabu, orthodox]{nag}
 \usepackage[all, warning]{onlyamsmath}
 
@@ -11,7 +12,7 @@
 \let\endequation\endgather
 \usepackage{fancybox}
 \usepackage[flushmargin,symbol]{footmisc}
-\usepackage[nottoc]{tocbibind}
+% \usepackage[nottoc]{tocbibind}
 
 \usepackage[%
  bookmarks=true,%
@@ -22,8 +23,8 @@
  citebordercolor={0.8 0.8 0.8},%
  pdfborder={0 0 0.6},%
  urlcolor=black,linkcolor=black,citecolor=black,%
- pdftitle={},%   Title of the dissertation
- pdfauthor={},%  Author's name
+ pdftitle={Social Comparison without Explicit Inference of Others' Reward Values: A Constructive Approach Using a Probabilistic Generative Model},%   Title of the dissertation
+ pdfauthor={Yosuke Taniuchi},%  Author's name
  pdfsubject={Doctoral dissertation},%
  pdfkeywords={\ekeywords}]{hyperref}
 
@@ -37,9 +38,11 @@
 \linespread{1.2}
 
 \addtokomafont{disposition}{\rmfamily}
-\renewcommand{\bibname}{References}
 \setcounter{tocdepth}{4}
+\renewcommand{\bibname}{References}
 
+\usepackage{caption}
+\captionsetup{format=plain, labelsep=space}
 \newcommand{\figlab}[1]{\label{fig:#1}}
 \newcommand{\figref}[1]{Fig.~\ref{fig:#1}} % Figure
 \newcommand{\forlab}[1]{\label{for:#1}}
